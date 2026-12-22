@@ -1,4 +1,5 @@
 import csv
+import os
 from datetime import datetime
 from datetime import date
 
@@ -48,7 +49,7 @@ def get_date():
     while True:
         try:
             month = int(input("What was the month? "))
-            if(month > 0 and month <= 31):
+            if(month > 0 and month <= 12):
                 break
             else :
                 print("Month should be in between from 1 to 12")
@@ -70,44 +71,112 @@ def get_date():
     return listdate
 
 
-def get_id(name):
-    lists = []
+def get_lines(name):
     lines = 0
-    id1 = 0
     with open(name) as file:
         reader = csv.DictReader(file)
         for row in reader:
-            id1 = row["ID"]
             lines = lines + 1
-    temp = {"ID" : id1, "Lines" : lines}
-    lists.append(temp)
-    return lists
+    return lines
+
+
+def get_lastid(name):
+    lists = []
+    id = 0
+    counter = 0
+    with open(name) as file:
+        reader = csv.DictReader(file)
+        for row in reader:
+            id = int(row["ID"])
+            counter = counter + 1
+    if counter == 0 :
+        return 0
+    else :
+        return id
+
+
+
+def check_empty(name):
+    if os.path.getsize(name) == 0 :
+        return True
+    else :
+        return False
+
+def Add_Expense(lists):
+    id = 0
+    check = check_empty("Expense.csv")
+    if(check == True):
+        id = 0
+    else :
+        id = get_lastid("Expense.csv") + 1
+    description = get_description()
+    amount = get_amount()
+    date = get_date()
+    expense = {"ID" : int(id), "Description" : description, "Amount" : amount, "Date" : date}
+    with open("Expense.csv", mode='a', newline="",  encoding="utf-8") as file :
+        writer = csv.DictWriter(file,fieldnames=lists)
+        if(check_empty("Expense.csv") == True):
+            writer.writeheader()
+        writer.writerow(expense)
+
+    return expense
+
+def Delete_Expense(header):
+    check = check_empty("Expense.csv")
+    if(check == True):
+        print("File is aldready Empty, No expense To delete.")
+        return None
+    elif get_lines("Expense.csv") == 0 :
+        print("Expense list is empty. Please add an expense and then try again. ")
+        return None
+    lists = []
+    lastid = get_lastid("Expense.csv")
+    with open("Expense.csv") as file :
+        reader = csv.DictReader(file)
+        for row in reader:
+            lists.append(row)
+    
+    try:
+        id = int(input("Please state the id of the expense you want to delete."))
+    except ValueError:
+        print("Enter a valid Id.")
+        return None
+    if(id > lastid or id < 0):
+        print("Entered Id is not correct, please check once and try again. ")
+        return None
+    for row in reversed(lists):
+        if(int(row["ID"]) == id ):
+            lists.remove(row)
+            break
+        else:
+            row["ID"] = int(row["ID"]) - 1
+    with open("Expense.csv" , mode='w', newline= "", encoding="utf-8") as file:
+        writer = csv.DictWriter(file,fieldnames=header)
+        writer.writeheader()
+        for row in lists:
+            writer.writerow(row)
+
+def Total_Expense(name):
+    sum = 0
+    with open(name) as file:
+        reader = csv.DictReader(file)
+        for row in reader : 
+            sum = sum + int(row["Amount"])
+    print(f"Your all expenses sum upto {sum} ")
 
 def main():
-    lists = ["ID", "Description", "Amount", "Date"]
+    header = ["ID", "Description", "Amount", "Date"]
     id = 0
     while True :
         operation = get_operation()
         if(operation == 'Add'):
-            llist = get_id("Expense.csv")
-            newid = int(llist[0]["ID"])
-            line = llist[0]["Lines"]
-            if(line == 0):
-                id = id + newid
-            else : 
-                id = id + newid + 1
-            description = get_description()
-            amount = get_amount()
-            date = get_date()
-            expense = {"ID" : id, "Description" : description, "Amount" : amount, "Date" : date}
-            with open("Expense.csv", mode='a', newline="",  encoding="utf-8") as file :
-                writer = csv.DictWriter(file,fieldnames=lists)
-                if(line == 0):
-                    writer.writeheader()
-                writer.writerow(expense)
+            Add_Expense(header)
+        elif (operation == "Del"):
+            Delete_Expense(header)
+        elif (operation == "Total"):
+            Total_Expense("Expense.csv")
         elif(operation == 'Quit'):
             break
+    
 main()
-
-
     
